@@ -1,0 +1,48 @@
+{
+  "ofertas": [
+    {
+      "id": 1,
+      "titulo": "Desarrollador Fullstack Junior",
+      "presupuesto_maximo": 1500
+    },
+    {
+      "id": 2,
+      "titulo": "Disenador UX/UI Senior",
+      "presupuesto_maximo": 3000
+    },
+    {
+      "id": 3,
+      "titulo": "Analista de Datos QA",
+      "presupuesto_maximo": 2000
+    }
+  ],
+  "postulaciones": [
+    {
+      "id": 1,
+      "oferta_id": 1,
+      "oferta_titulo": "Desarrollador Fullstack Junior",
+      "perfil": "programador con 1 y medio de experiencia desarrollando aplicaciones para pequeños negocios para gestion de stock",
+      "expectativa_salarial": 1600,
+      "estado": "Activa",
+      "fecha": "2026-06-29T22:44:50.135Z"
+    },
+    {
+      "id": 2,
+      "oferta_id": 1,
+      "oferta_titulo": "Desarrollador Fullstack Junior",
+      "perfil": "aaaaaa",
+      "expectativa_salarial": 1700,
+      "estado": "Activa",
+      "fecha": "2026-06-29T22:45:03.613Z"
+    },
+    {
+      "id": 3,
+      "oferta_id": 3,
+      "oferta_titulo": "Analista de Datos QA",
+      "perfil": "Leonel Moyano\nContacto: moyano@hotmail.com\n\nResumen: soy profesor xd",
+      "expectativa_salarial": 2400,
+      "estado": "Activa",
+      "fecha": "2026-06-29T22:48:40.614Z"
+    }
+  ]
+}

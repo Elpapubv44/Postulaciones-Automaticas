@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bolsa de Trabajo Inteligente</title>
+    <style>
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: #f3f4f6; padding: 20px; color: #1f2937; }
+        .grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 20px; max-width: 1300px; margin: 0 auto; }
+        .panel { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        h2 { margin-top: 0; color: #2563eb; border-bottom: 2px solid #f3f4f6; padding-bottom: 10px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        label { font-weight: 600; font-size: 14px; }
+        select, textarea, input { padding: 10px; border: 1px solid #d1d5db; border-radius: 5px; font-size: 15px; width: 100%; box-sizing: border-box; }
+        textarea { height: 80px; resize: none; }
+        button { background: #2563eb; color: white; border: none; padding: 12px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; font-size: 16px; }
+        button:hover { background: #1d4ed8; }
+        
+        .resultado-box { display: none; padding: 15px; margin-top: 15px; border-radius: 5px; font-weight: bold; text-align: center; }
+        .activa-box { background-color: #d1fae5; color: #065f46; border: 1px solid #10b981; }
+        .descartada-box { background-color: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
+
+        .tabla-admin { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
+        .tabla-admin th, .tabla-admin td { border: 1px solid #e5e7eb; padding: 10px; text-align: left; vertical-align: top; }
+        .tabla-admin th { background: #f9fafb; }
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; display: inline-block; }
+        .badge-activa { background: #d1fae5; color: #065f46; }
+        .badge-descartada { background: #fee2e2; color: #991b1b; }
+        
+        .perfil-text { font-size: 12px; color: #4b5563; background: #f9fafb; padding: 6px; border-radius: 4px; border-left: 3px solid #2563eb; margin-top: 4px; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+
+<h1 style="text-align: center; margin-bottom: 30px;">Plataforma de Reclutamiento Automatizado</h1>
+
+<div class="grid">
+    <div class="panel">
+        <h2>Formulario de Postulacion</h2>
+        <form id="formPostular">
+            <div class="form-group">
+                <label>Seleccione la Oferta de Empleo</label>
+                <select id="selectOfertas" required></select>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Nombre Completo</label>
+                    <input type="text" id="nombreInput" placeholder="Ej. Juan Perez" required>
+                </div>
+                <div class="form-group">
+                    <label>Correo Electronico</label>
+                    <input type="email" id="correoInput" placeholder="juan@ejemplo.com" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Perfil Profesional / Resumen de Experiencia</label>
+                <textarea id="perfilInput" placeholder="Describa sus habilidades principales, tecnologías y trayectoria..." required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Expectativa Salarial Mensual ($)</label>
+                <input type="number" id="salarioInput" placeholder="Ej. 2500" required>
+            </div>
+
+            <button type="submit">Enviar Postulacion</button>
+        </form>
+
+        <div id="resultadoPostulacion" class="resultado-box"></div>
+    </div>
+
+    <div class="panel">
+        <h2>Panel de Control (Auditoria del Sistema)</h2>
+        <p style="font-size: 14px; color: #6b7280; margin-top: -10px;">Visualice los datos personales y perfiles filtrados por el sistema.</p>
+        
+        <div style="max-height: 500px; overflow-y: auto;">
+            <table class="tabla-admin">
+                <thead>
+                    <tr>
+                        <th>Postulante</th>
+                        <th>Puesto / Perfil Profesional</th>
+                        <th>Expectativa</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaPostulacionesBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const HOST = 'http://localhost:3002/api';
+
+    async function inicializar() {
+        try {
+            const res = await fetch(`${HOST}/ofertas`);
+            const ofertas = await res.json();
+            const select = document.getElementById('selectOfertas');
+            
+            select.innerHTML = ofertas.map(o => 
+                `<option value="${o.id}">${o.titulo} (Max: $${o.presupuesto_maximo.toFixed(2)})</option>`
+            ).join('');
+
+            await actualizarHistorial();
+        } catch (e) {
+            console.error("Error al conectar con el backend", e);
+        }
+    }
+
+    async function actualizarHistorial() {
+        try {
+            const res = await fetch(`${HOST}/postulaciones`);
+            const db = await res.json();
+            const tbody = document.getElementById('tablaPostulacionesBody');
+            
+            tbody.innerHTML = db.postulaciones.length === 0 
+                ? '<tr><td colspan="4" style="text-align:center">No hay postulaciones registradas</td></tr>' 
+                : '';
+
+            db.postulaciones.reverse().forEach(p => {
+                const badgeClase = p.estado === 'Activa' ? 'badge-activa' : 'badge-descartada';
+                
+                // Si la base de datos tiene registros viejos sin nombre, usamos un valor por defecto
+                const datosPersonales = p.perfil.includes("Contacto:") 
+                    ? p.perfil.split("\n\n")[0] 
+                    : `Candidato Anonimo`;
+
+                const soloPerfil = p.perfil.includes("Resumen:") 
+                    ? p.perfil.split("Resumen:")[1] 
+                    : p.perfil;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>
+                            <span style="font-weight: 600; color: #1e3a8a;">${datosPersonales}</span>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;">${p.oferta_titulo}</span>
+                            <div class="perfil-text">${soloPerfil.trim()}</div>
+                        </td>
+                        <td>$${p.expectativa_salarial.toFixed(2)}</td>
+                        <td><span class="badge ${badgeClase}">${p.estado}</span></td>
+                    </tr>
+                `;
+            });
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    document.getElementById('formPostular').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const nombre = document.getElementById('nombreInput').value.trim();
+        const correo = document.getElementById('correoInput').value.trim();
+        const resumenPerfil = document.getElementById('perfilInput').value.trim();
+
+        // Empaquetamos los datos personales y el perfil juntos en la misma cadena de texto
+        // para que tu backend actual lo procese y lo guarde sin alterar el archivo server.js
+        const perfilEstructurado = `${nombre}\nContacto: ${correo}\n\nResumen: ${resumenPerfil}`;
+
+        const data = {
+            oferta_id: document.getElementById('selectOfertas').value,
+            perfil: perfilEstructurado,
+            expectativa_salarial: document.getElementById('salarioInput').value
+        };
+
+        const res = await fetch(`${HOST}/postulaciones`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const resData = await res.json();
+        const infoBox = document.getElementById('resultadoPostulacion');
+        
+        infoBox.style.display = 'block';
+        if (resData.resultado === 'Activa') {
+            infoBox.className = "resultado-box activa-box";
+            infoBox.innerText = "Su postulacion ha sido aceptada y paso al estado de revision.";
+        } else {
+            infoBox.className = "resultado-box descartada-box";
+            infoBox.innerText = `Postulacion Descartada automáticamente por superar el margen permitido de $${resData.limiteMaximoPermitido.toFixed(2)}.`;
+        }
+
+        // Limpiar formulario
+        document.getElementById('nombreInput').value = '';
+        document.getElementById('correoInput').value = '';
+        document.getElementById('perfilInput').value = '';
+        document.getElementById('salarioInput').value = '';
+
+        actualizarHistorial();
+    });
+
+    inicializar();
+</script>
+</body>
+</html>
